@@ -153,6 +153,7 @@ node recall/test/make-harness.js          # UI harness (fake Obsidian API) → t
 ```
 
 - `src/core.js` holds the parser and scheduler. It has no Obsidian dependency and is unit-tested.
+- **Releasing:** bump the version in `manifest.json` and `versions.json`, run `node build.js`, commit, then push a tag with the same version. GitHub Actions builds, tests, attests and publishes the release.
 - `src/plugin.js` holds the Obsidian integration: scanning, review window, settings, status bar and reading view.
 
 ## License
