@@ -1,4 +1,4 @@
-/*! Prismatica Recall v1.0.2 — spaced repetition for Obsidian. MIT License. */
+/*! Prismatica Recall v1.0.3 — spaced repetition for Obsidian. MIT License. */
 'use strict';
 const Core = (function () {
   const module = { exports: {} };

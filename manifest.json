@@ -1,9 +1,9 @@
 {
   "id": "prismatica-recall",
   "name": "Prismatica Recall",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "minAppVersion": "1.5.0",
-  "description": "Spaced-repetition flashcards written right in your notes: Q::A, cloze, multi-line and callout cards, Anki-style scheduling, decks from tags. Pairs with the Prismatica theme.",
+  "description": "Spaced-repetition flashcards written right in your notes.",
   "author": "br1ghtburn",
   "authorUrl": "https://github.com/br1ghtburn",
   "isDesktopOnly": false

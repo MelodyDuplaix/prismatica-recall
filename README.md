@@ -3,7 +3,7 @@
 **Spaced-repetition flashcards written right in your Obsidian notes**, scheduled like Anki. Made as a companion to the [Prismatica](https://github.com/br1ghtburn/prismatica) theme, but it works with any theme.
 
 <p align="center">
-  <img src="./thumbnail/screenshot@3x.png" alt="Prismatica Recall preview" width="760">
+  <img src="./cover.png" alt="Prismatica Recall preview" width="760">
 </p>
 
 <p align="center">

@@ -1,0 +1,171 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 600px; height: 400px; overflow: hidden; }
+  .stage { position: absolute; left: 18px; top: 42px; width: 512px; height: 288px; transform: scale(1.1); transform-origin: 0 0; }
+  body {
+    font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    background:
+      radial-gradient(ellipse 55% 70% at 82% 35%, rgba(203,166,247,.22), transparent 70%),
+      radial-gradient(ellipse 50% 60% at 8% 100%, rgba(148,226,213,.14), transparent 70%),
+      #11111b;
+    position: relative; color: #cdd6f4;
+  }
+  .beam {
+    position: absolute; left: -40px; top: 226px; width: 640px; height: 24px;
+    transform: rotate(-11deg); filter: blur(12px); opacity: .2;
+    background: linear-gradient(90deg, #f38ba8, #fab387, #f9e2af, #a6e3a1, #94e2d5, #89b4fa, #cba6f7);
+  }
+
+  /* ---------- left ---------- */
+  .brand { position: absolute; left: 24px; top: 34px; width: 196px; z-index: 5; }
+  .logo {
+    width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; margin-bottom: 9px;
+    background: linear-gradient(135deg, #cba6f7, #f5c2e7); color: #1e1e2e; box-shadow: 0 6px 18px rgba(203,166,247,.4);
+  }
+  .logo svg { width: 20px; height: 20px; }
+  .kicker { font-size: 9px; font-weight: 700; letter-spacing: 1.6px; text-transform: uppercase; color: #9399b2; margin-bottom: 1px; }
+  h1 { font-size: 36px; font-weight: 800; letter-spacing: -1.2px; line-height: 1; }
+  h1 span {
+    background: linear-gradient(90deg, #cba6f7, #f5c2e7 40%, #fab387 70%, #f9e2af);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .tag { margin-top: 7px; font-size: 10.5px; color: #a6adc8; line-height: 1.4; }
+  .chips { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 4px; width: 190px; }
+  .chip { font-size: 8.5px; font-weight: 600; padding: 2px 7px; border-radius: 99px; border: 1px solid; white-space: nowrap; }
+  .syntax { margin-top: 11px; display: flex; flex-wrap: wrap; gap: 3px; width: 196px; }
+  .syntax code {
+    font-family: "Cascadia Code", Consolas, monospace; font-size: 7.3px; padding: 2px 5px; border-radius: 4px;
+    background: #181825; border: 1px solid #313244; color: #bac2de;
+  }
+  .syntax code b { color: #cba6f7; font-weight: 700; }
+
+  /* ---------- windows ---------- */
+  .win {
+    position: absolute; border-radius: 8px; background: #1e1e2e; overflow: hidden;
+    box-shadow: 0 16px 44px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.06);
+  }
+
+  /* decks window (behind) */
+  .decks { left: 226px; top: 16px; width: 262px; height: 182px; padding: 10px 11px; }
+  .dh { display: flex; align-items: center; gap: 6px; margin-bottom: 7px; }
+  .dh .ic { width: 16px; height: 16px; border-radius: 4px; background: linear-gradient(135deg, #cba6f7, #f5c2e7); display: grid; place-items: center; }
+  .dh .ic svg { width: 10px; height: 10px; color: #1e1e2e; }
+  .dh .t { font-size: 9px; font-weight: 800; }
+  .dh .sub { font-size: 5.5px; color: #9399b2; }
+  .dh .folder { margin-left: auto; font-size: 5.5px; font-weight: 700; color: #cba6f7; border: 1px solid rgba(203,166,247,.45); background: rgba(203,166,247,.1); padding: 1.5px 6px; border-radius: 99px; }
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 6px; }
+  .tile { border-radius: 4px; padding: 3px 5px; border: 1px solid; }
+  .tile b { display: block; font-size: 10px; line-height: 1.1; }
+  .tile span { font-size: 4.5px; text-transform: uppercase; letter-spacing: .3px; color: #a6adc8; }
+  .rows { border: 1px solid #313244; border-radius: 4px; overflow: hidden; margin-bottom: 6px; }
+  .row { display: grid; grid-template-columns: 1fr 18px 18px 18px; font-size: 5.8px; padding: 2.5px 6px; border-top: 1px solid #313244; align-items: center; }
+  .row:first-child { border-top: none; }
+  .row i { display: inline-block; width: 5px; height: 5px; border-radius: 50%; margin-right: 4px; }
+  .row .n { text-align: right; font-weight: 700; }
+  .ov { display: grid; grid-template-columns: auto 1fr; gap: 10px; }
+  .lbl { font-size: 4.8px; font-weight: 700; letter-spacing: .4px; color: #a6adc8; text-transform: uppercase; margin-bottom: 3px; }
+  .heat { display: grid; grid-template-rows: repeat(7, 4.2px); grid-auto-flow: column; grid-auto-columns: 4.2px; gap: 1.2px; }
+  .heat i { border-radius: 1px; display: block; }
+  .bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; align-items: end; height: 36px; }
+  .bars i { display: block; border-radius: 2px 2px 1px 1px; background: linear-gradient(180deg, #cba6f7, rgba(203,166,247,.55)); }
+
+  /* review window (front) */
+  .review { left: 296px; top: 112px; width: 200px; padding: 9px 11px 11px; border-top: 2.5px solid #cba6f7; }
+  .rt { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+  .prog { flex: 1; height: 3px; border-radius: 9px; background: #313244; overflow: hidden; }
+  .prog i { display: block; height: 100%; width: 58%; background: linear-gradient(90deg, #f38ba8, #fab387, #f9e2af, #a6e3a1, #89b4fa, #cba6f7); }
+  .cnt { font-size: 6px; font-weight: 800; display: flex; gap: 3px; }
+  .crumb { font-size: 5.5px; color: #a6adc8; display: flex; gap: 4px; align-items: center; margin-bottom: 5px; }
+  .crumb b { background: #313244; color: #cdd6f4; padding: .5px 5px; border-radius: 99px; }
+  .card { border: 1px solid #313244; border-radius: 5px; padding: 8px 10px; background: #1e1e2e; box-shadow: 0 6px 16px -8px rgba(0,0,0,.6); margin-bottom: 6px; }
+  .q { font-size: 8.5px; font-weight: 700; margin-bottom: 5px; }
+  .div { height: 1px; background: linear-gradient(90deg, transparent, rgba(203,166,247,.6), transparent); margin-bottom: 5px; }
+  .a { font-size: 7.5px; color: #bac2de; }
+  .a span { color: #74c7ec; font-weight: 700; background: rgba(116,199,236,.15); border-radius: 2px; padding: 0 2px; }
+  .blank { color: #74c7ec; border: 1px dashed #74c7ec; background: rgba(116,199,236,.1); border-radius: 3px; padding: 0 4px; font-weight: 800; }
+  .btns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  .btns div { border-radius: 4px; text-align: center; font-size: 6.8px; font-weight: 700; padding: 3px 0 2.5px; border: .8px solid; line-height: 1.2; }
+  .btns small { display: block; font-size: 4.8px; font-weight: 500; color: #a6adc8; }
+  .btns kbd { display: inline-block; font-family: Consolas, monospace; font-size: 4.2px; color: #7f849c; border: .5px solid #45475a; border-radius: 1.5px; padding: 0 1.5px; margin-top: 1px; }
+</style></head>
+<body><div class="stage">
+<div class="beam"></div>
+
+<div class="brand">
+  <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg></div>
+  <div class="kicker">Prismatica</div>
+  <h1><span>Recall</span></h1>
+  <div class="tag">Spaced-repetition flashcards,<br>written right in your notes</div>
+  <div class="chips">
+    <span class="chip" style="color:#cba6f7;border-color:rgba(203,166,247,.45);background:rgba(203,166,247,.1)">Anki-style scheduling</span>
+    <span class="chip" style="color:#89b4fa;border-color:rgba(137,180,250,.45);background:rgba(137,180,250,.1)">Folder review</span>
+    <span class="chip" style="color:#a6e3a1;border-color:rgba(166,227,161,.45);background:rgba(166,227,161,.1)">Stats &amp; heatmap</span>
+    <span class="chip" style="color:#fab387;border-color:rgba(250,179,135,.45);background:rgba(250,179,135,.1)">25 color schemes</span>
+  </div>
+  <div class="syntax">
+    <code>Q<b>::</b>A</code><code>Q<b>:::</b>A</code><code><b>{{</b>cloze<b>}}</b></code><code><b>?</b> multi-line</code><code><b>&gt; [!flashcard]</b></code>
+  </div>
+</div>
+
+<!-- Decks window -->
+<div class="win decks">
+  <div class="dh">
+    <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg></div>
+    <div><div class="t">Recall</div><div class="sub">Monday, November 30</div></div>
+    <div class="folder">▾ School</div>
+  </div>
+  <div class="tiles">
+    <div class="tile" style="border-color:rgba(166,227,161,.3);background:rgba(166,227,161,.07)"><b style="color:#a6e3a1">24</b><span>Due</span></div>
+    <div class="tile" style="border-color:rgba(137,180,250,.3);background:rgba(137,180,250,.07)"><b style="color:#89b4fa">15</b><span>New</span></div>
+    <div class="tile" style="border-color:rgba(203,166,247,.3);background:rgba(203,166,247,.07)"><b style="color:#cba6f7">92%</b><span>Retention</span></div>
+    <div class="tile" style="border-color:rgba(250,179,135,.3);background:rgba(250,179,135,.07)"><b style="color:#fab387">12</b><span>Day streak</span></div>
+  </div>
+  <div class="rows">
+    <div class="row"><span><i style="background:#f38ba8"></i>Biology</span><span class="n" style="color:#89b4fa">8</span><span class="n" style="color:#f38ba8">2</span><span class="n" style="color:#a6e3a1">14</span></div>
+    <div class="row"><span><i style="background:#fab387"></i>Chemistry</span><span class="n" style="color:#89b4fa">5</span><span class="n" style="color:#7f849c">0</span><span class="n" style="color:#a6e3a1">6</span></div>
+    <div class="row"><span><i style="background:#f9e2af"></i>History</span><span class="n" style="color:#89b4fa">2</span><span class="n" style="color:#7f849c">0</span><span class="n" style="color:#a6e3a1">4</span></div>
+  </div>
+  <div class="ov">
+    <div><div class="lbl">Reviews · 16 weeks</div><div class="heat" id="heat"></div></div>
+    <div><div class="lbl">Next 7 days</div><div class="bars"><i style="height:90%"></i><i style="height:35%"></i><i style="height:55%"></i><i style="height:20%"></i><i style="height:70%"></i><i style="height:30%"></i><i style="height:45%"></i></div></div>
+  </div>
+</div>
+
+<!-- Review window -->
+<div class="win review">
+  <div class="rt">
+    <div class="prog"><i></i></div>
+    <div class="cnt"><span style="color:#89b4fa;text-decoration:underline">7</span><span style="color:#fab387">2</span><span style="color:#cba6f7">15</span></div>
+  </div>
+  <div class="crumb"><b>Biology</b>Cells › Organelles</div>
+  <div class="card">
+    <div class="q">The <span class="blank">[…]</span> is the powerhouse of the cell.</div>
+    <div class="div"></div>
+    <div class="a">The <span>mitochondria</span> is the powerhouse of the cell — it makes ATP.</div>
+  </div>
+  <div class="btns">
+    <div style="color:#f38ba8;border-color:rgba(243,139,168,.4);background:rgba(243,139,168,.1)"><small>1m</small>Again<br><kbd>1</kbd></div>
+    <div style="color:#fab387;border-color:rgba(250,179,135,.4);background:rgba(250,179,135,.1)"><small>6m</small>Hard<br><kbd>2</kbd></div>
+    <div style="color:#a6e3a1;border-color:rgba(166,227,161,.4);background:rgba(166,227,161,.1)"><small>10m</small>Good<br><kbd>3</kbd></div>
+    <div style="color:#89b4fa;border-color:rgba(137,180,250,.4);background:rgba(137,180,250,.1)"><small>4d</small>Easy<br><kbd>4</kbd></div>
+  </div>
+</div>
+
+<script>
+  // deterministic heatmap: 16 weeks × 7 days, one hue light → dark
+  const heat = document.getElementById('heat');
+  const shades = ['#313244', '#5b4d77', '#8a6fb3', '#ae8ad9', '#cba6f7'];
+  let s = 11;
+  const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 112; i++) {
+    const week = Math.floor(i / 7);
+    const v = rnd() * (0.45 + week / 22);
+    const lvl = i > 109 ? 0 : v < 0.25 ? 0 : v < 0.45 ? 1 : v < 0.65 ? 2 : v < 0.85 ? 3 : 4;
+    const c = document.createElement('i');
+    c.style.background = i > 109 ? 'transparent' : shades[lvl];
+    heat.appendChild(c);
+  }
+</script>
+</div></body></html>
