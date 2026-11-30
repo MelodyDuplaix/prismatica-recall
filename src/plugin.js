@@ -689,7 +689,7 @@ class RecallModal extends Modal {
       const col = bars.createDiv({ cls: 'pr-bar-col' });
       col.createDiv({ cls: 'pr-bar-num', text: n ? String(n) : '' });
       const bar = col.createDiv({ cls: 'pr-bar' });
-      bar.style.height = `${Math.round((n / max) * 100)}%`;
+      bar.setCssStyles({ height: `${Math.round((n / max) * 100)}%` });
       const d = new Date(Date.now() + i * Core.DAY);
       col.createDiv({ cls: 'pr-bar-day', text: i === 0 ? 'Today' : d.toLocaleDateString(undefined, { weekday: 'short' }) });
     });
@@ -712,15 +712,23 @@ class RecallModal extends Modal {
     actions.append(study);
   }
 
-  /** One floating tooltip per view; returns hover(node, html). */
+  /**
+   * One floating tooltip per view; returns hover(node, lines).
+   * lines: array of strings or { text, b?, swatch? } — built with DOM APIs, never raw HTML strings.
+   */
   makeTooltip(el) {
     const tip = el.createDiv({ cls: 'pr-tip' });
     const show = (target, html) => {
-      tip.innerHTML = html;
+      tip.empty();
+      for (const ln of html) {
+        const row = tip.createDiv();
+        if (typeof ln === 'string') { row.setText(ln); continue; }
+        if (ln.swatch) row.createSpan({ cls: `pr-swatch pr-s-${ln.swatch}` });
+        if (ln.b) row.createEl('b', { text: ln.text }); else row.appendText(ln.text);
+      }
       tip.addClass('is-visible');
       const r = target.getBoundingClientRect();
-      tip.style.left = `${Math.min(Math.max(r.left + r.width / 2, 80), window.innerWidth - 80)}px`;
-      tip.style.top = `${r.top - 8}px`;
+      tip.setCssStyles({ left: `${Math.min(Math.max(r.left + r.width / 2, 80), window.innerWidth - 80)}px`, top: `${r.top - 8}px` });
     };
     const hide = () => tip.removeClass('is-visible');
     return (node, html) => {
@@ -739,7 +747,7 @@ class RecallModal extends Modal {
     const grid = wrap.createDiv({ cls: 'pr-heat-grid' });
     heat.forEach((h) => {
       const cell = grid.createDiv({ cls: `pr-heat-cell pr-l${level(h.n)}` + (h.future ? ' is-future' : '') });
-      if (!h.future) hover(cell, `<b>${h.n} review${h.n === 1 ? '' : 's'}</b><br>${fmtDay(h.t, true)}`);
+      if (!h.future) hover(cell, [{ b: true, text: `${h.n} review${h.n === 1 ? '' : 's'}` }, fmtDay(h.t, true)]);
     });
     const legend = parent.createDiv({ cls: 'pr-heat-legend' });
     legend.createSpan({ text: 'Less' });
@@ -830,13 +838,13 @@ class RecallModal extends Modal {
       const col = cols.createDiv({ cls: 'pr-chart-col' });
       const stack = col.createDiv({ cls: 'pr-stack' });
       const sum = b.new + b.learning + b.review;
-      stack.style.height = `${(sum / maxBar) * 100}%`;
+      stack.setCssStyles({ height: `${(sum / maxBar) * 100}%` });
       ['review', 'learning', 'new'].forEach((k) => {
         if (!b[k]) return;
-        stack.createDiv({ cls: `pr-seg-fill pr-s-${k}` }).style.flexGrow = String(b[k]);
+        stack.createDiv({ cls: `pr-seg-fill pr-s-${k}` }).setCssStyles({ flexGrow: String(b[k]) });
       });
       const when = b.end ? `${fmtDate(b.t)} – ${fmtDate(b.end)}` : fmtDate(b.t, true);
-      hover(col, `<b>${when}</b><br>${sum} total` + (sum ? `<br><span class="pr-swatch pr-s-new"></span>${b.new} new<br><span class="pr-swatch pr-s-learning"></span>${b.learning} learning<br><span class="pr-swatch pr-s-review"></span>${b.review} review` : ''));
+      hover(col, [{ b: true, text: when }, `${sum} total`].concat(sum ? [{ swatch: 'new', text: `${b.new} new` }, { swatch: 'learning', text: `${b.learning} learning` }, { swatch: 'review', text: `${b.review} review` }] : []));
     });
     const xLabels = barSec.createDiv({ cls: 'pr-chart-x' });
     xLabels.createSpan({ text: fmtDate(buckets[0].t) });
@@ -853,7 +861,7 @@ class RecallModal extends Modal {
         const row = box.createDiv({ cls: 'pr-ans-row' });
         row.createDiv({ cls: `pr-ans-label pr-r${r.r}`, text: r.label });
         const track = row.createDiv({ cls: 'pr-ans-track' });
-        track.createDiv({ cls: `pr-ans-fill pr-r${r.r}` }).style.width = `${sum ? (counts[i] / sum) * 100 : 0}%`;
+        track.createDiv({ cls: `pr-ans-fill pr-r${r.r}` }).setCssStyles({ width: `${sum ? (counts[i] / sum) * 100 : 0}%` });
         row.createDiv({ cls: 'pr-ans-num', text: sum ? `${counts[i]} · ${Math.round((counts[i] / sum) * 100)}%` : '0' });
       });
     });
@@ -869,8 +877,8 @@ class RecallModal extends Modal {
     [['new', 'New', 'never reviewed'], ['learning', 'Learning', 'still in short steps'], ['young', 'Young', 'interval under 21 days'], ['mature', 'Mature', 'interval 21 days or more']].forEach(([k, label, desc]) => {
       if (m[k]) {
         const segEl = mBar.createDiv({ cls: `pr-seg-fill pr-s-${k}` });
-        segEl.style.flexGrow = String(m[k]);
-        hover(segEl, `<b>${label}: ${m[k]}</b><br>${Math.round((m[k] / mTotal) * 100)}% · ${desc}`);
+        segEl.setCssStyles({ flexGrow: String(m[k]) });
+        hover(segEl, [{ b: true, text: `${label}: ${m[k]}` }, `${Math.round((m[k] / mTotal) * 100)}% · ${desc}`]);
       }
       const it = mKey.createDiv({ cls: 'pr-legend-item' });
       it.createSpan({ cls: `pr-swatch pr-s-${k}` });
@@ -978,7 +986,7 @@ class RecallModal extends Modal {
     back.addEventListener('click', () => this.renderDecks());
     const prog = top.createDiv({ cls: 'pr-progress' });
     const left = this.queue.length + 1;
-    prog.createDiv({ cls: 'pr-progress-fill' }).style.width = `${Math.round((this.done / (this.done + left)) * 100)}%`;
+    prog.createDiv({ cls: 'pr-progress-fill' }).setCssStyles({ width: `${Math.round((this.done / (this.done + left)) * 100)}%` });
     const counts = this.remainingCounts();
     const cEl = top.createDiv({ cls: 'pr-counts' });
     const st = this.plugin.states[card.id];
