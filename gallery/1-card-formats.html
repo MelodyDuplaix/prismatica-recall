@@ -1,0 +1,24 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="../../gallery/gallery.css"><link rel="stylesheet" href="../../gallery/obsidian-base.css"><link rel="stylesheet" href="../../theme.css"><link rel="stylesheet" href="../styles.css">
+  <style>
+    body.theme-dark { background: radial-gradient(ellipse 50% 60% at 88% 10%, rgba(203,166,247,.18), transparent 70%), radial-gradient(ellipse 45% 55% at 5% 100%, rgba(137,180,250,.13), transparent 70%), #11111b; padding: 44px 56px; font-family: "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; }
+    .cf-row { display: grid; grid-template-columns: 130px 560px 40px 1fr; align-items: center; gap: 18px; margin-bottom: 18px; }
+    .cf-label { font-size: 18px; font-weight: 750; color: #cdd6f4; }
+    .src { margin: 0; padding: 14px 18px; border-radius: 10px; background: #181825; border: 1px solid #313244; font: 15px/1.55 "Cascadia Code", Consolas, monospace; color: #bac2de; white-space: pre-wrap; }
+    .src b { color: #cba6f7; }
+    .cf-cards { display: flex; gap: 14px; }
+    .cf-cards .pr-card p { margin: 0; }
+  </style>
+<style>html,body{width:1600px;height:800px}</style></head>
+<body class="theme-dark"><div class="g-head"><div class="g-kicker">Prismatica Recall · Obsidian plugin</div><h1>Write cards right in your notes</h1><p>Five formats. Tag a note #flashcards (or #flashcards/Deck) and every card in it is picked up automatically.</p></div>
+<div class="pr-modal" style="width:auto;max-height:none;background:none">
+  <div class="cf-row"><div class="cf-label">Basic</div><pre class="src">What is the capital of Japan?<b>::</b>Tokyo</pre><div class="arrow">→</div><div class="cf-cards"><div class="pr-card pr-card-basic" style="min-height:0;padding:14px 18px;font-size:14px;width:100%"><div class="pr-front"><p>What is the capital of Japan?</p></div><div class="pr-divider" style="margin:9px 0"></div><div class="pr-back"><p>Tokyo</p></div></div></div></div>
+  <div class="cf-row"><div class="cf-label">Both ways</div><pre class="src">Photosynthesis<b>:::</b>Light → sugar + O₂</pre><div class="arrow">→</div><div class="cf-cards"><div class="pr-card pr-card-basic" style="min-height:0;padding:14px 18px;font-size:14px;width:100%"><div class="pr-front"><p>Photosynthesis</p></div><div class="pr-divider" style="margin:9px 0"></div><div class="pr-back"><p>Light → sugar + O₂</p></div></div><div class="pr-card pr-card-reversed" style="min-height:0;padding:14px 18px;font-size:14px;width:100%"><div class="pr-front"><p>Light → sugar + O₂</p></div><div class="pr-divider" style="margin:9px 0"></div><div class="pr-back"><p>Photosynthesis</p></div></div></div></div>
+  <div class="cf-row"><div class="cf-label">Multi-line</div><pre class="src">Primary colors of light?
+<b>?</b>
+Red, green, blue</pre><div class="arrow">→</div><div class="cf-cards"><div class="pr-card pr-card-multi" style="min-height:0;padding:14px 18px;font-size:14px;width:100%"><div class="pr-front"><p>Primary colors of light?</p></div><div class="pr-divider" style="margin:9px 0"></div><div class="pr-back"><p>Red, green, blue</p></div></div></div></div>
+  <div class="cf-row"><div class="cf-label">Cloze</div><pre class="src">The <b>{{c1::</b>nucleus<b>}}</b> stores <b>{{c2::</b>DNA<b>}}</b>.</pre><div class="arrow">→</div><div class="cf-cards"><div class="pr-card pr-card-cloze" style="min-height:0;padding:14px 18px;font-size:14px;width:100%"><div class="pr-front"><p>The <span class="pr-cloze-blank">[…]</span> stores DNA.</p></div><div class="pr-divider" style="margin:9px 0"></div><div class="pr-back"><p>The <span class="pr-cloze-answer">nucleus</span> stores DNA.</p></div></div><div class="pr-card pr-card-cloze" style="min-height:0;padding:14px 18px;font-size:14px;width:100%"><div class="pr-front"><p>The nucleus stores <span class="pr-cloze-blank">[…]</span>.</p></div><div class="pr-divider" style="margin:9px 0"></div><div class="pr-back"><p>The nucleus stores <span class="pr-cloze-answer">DNA</span>.</p></div></div></div></div>
+  <div class="cf-row"><div class="cf-label">Callout</div><pre class="src"><b>&gt; [!flashcard]</b> First Moon landing?
+&gt; 1969 · Apollo 11</pre><div class="arrow">→</div><div class="cf-cards"><div class="pr-card pr-card-callout" style="min-height:0;padding:14px 18px;font-size:14px;width:100%"><div class="pr-front"><p>First Moon landing?</p></div><div class="pr-divider" style="margin:9px 0"></div><div class="pr-back"><p>1969 · Apollo 11</p></div></div></div></div>
+  </div>
+</body></html>
