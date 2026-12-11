@@ -57,7 +57,9 @@
 .pr-tile-streak .pr-tile-num { color: var(--color-orange); }
 
 /* ---------- deck table ---------- */
-.pr-decks { border: 1px solid var(--background-modifier-border); border-radius: var(--pr-radius); overflow: hidden; }
+/* flex: none: .modal-content is a flex column, and overflow: hidden would let the
+ * table shrink to nothing when the modal is short (mobile), clipping its rows */
+.pr-decks { border: 1px solid var(--background-modifier-border); border-radius: var(--pr-radius); overflow: hidden; flex: none; }
 .pr-deck-row {
   display: grid; grid-template-columns: 1fr repeat(4, 56px); align-items: center;
   padding: 8px 12px; gap: 6px; cursor: pointer;
@@ -283,7 +285,7 @@
 .pr-maturity .pr-seg-fill { flex-basis: 0; min-width: 3px; }
 
 /* hardest cards */
-.pr-hard-list { border: 1px solid var(--background-modifier-border); border-radius: var(--pr-radius); overflow: hidden; }
+.pr-hard-list { border: 1px solid var(--background-modifier-border); border-radius: var(--pr-radius); overflow: hidden; flex: none; }
 .pr-hard-row { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center; padding: 8px 12px; cursor: pointer; border-block-start: 1px solid var(--background-modifier-border); }
 .pr-hard-row:first-child { border-block-start: none; }
 .pr-hard-row:hover, .pr-hard-row:focus-visible { background: var(--background-modifier-hover); outline: none; }
@@ -332,6 +334,7 @@
 }
 
 /* ---------- mobile ---------- */
+.is-mobile .pr-modal .modal-content { min-height: 0; overflow-y: auto; }
 .is-mobile .pr-tiles { grid-template-columns: repeat(2, 1fr); }
 .is-mobile .pr-deck-row { grid-template-columns: 1fr repeat(3, 40px); }
 .is-mobile .pr-deck-row > :nth-child(5) { display: none; }
