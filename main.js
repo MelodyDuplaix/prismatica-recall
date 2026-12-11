@@ -346,7 +346,7 @@ module.exports = {
  */
 const {
   Plugin, Modal, Notice, PluginSettingTab, Setting, MarkdownRenderer,
-  TFile, TFolder, Component, setIcon, getAllTags, debounce, FuzzySuggestModal,
+  TFile, TFolder, Component, setIcon, getAllTags, debounce, FuzzySuggestModal, Platform,
 } = require('obsidian');
 
 const LEARN_AHEAD = 20 * Core.MIN;
@@ -384,6 +384,57 @@ function parseSteps(str) {
   return String(str).split(/[\s,]+/).map(Number).filter(n => isFinite(n) && n > 0);
 }
 
+/** A card side as one line of plain text (no HTML, wikilink brackets or markdown marks). */
+function plainText(md) {
+  return String(md)
+    .replace(/<[^>]+>/g, '')
+    .replace(/^\s*(?:[-*+]|\d+[.)])\s+/, '')               // list items → "a · b · c"
+    .replace(/\n\s*(?:[-*+]|\d+[.)])\s+/g, ' · ')
+    .replace(/!?\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, '$1')
+    .replace(/[*_`=#>]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/* ---------- card browser */
+const BROWSE_PAGE = 200;
+const STATE_LABELS = { new: 'New', learning: 'Learning', relearning: 'Relearning', young: 'Young', mature: 'Mature' };
+const STATE_ORDER = { new: 0, learning: 1, relearning: 2, young: 3, mature: 4 };
+const STATE_FILTERS = [
+  ['', 'All states'], ['due', 'Due today'], ['new', 'New'], ['learning', 'Learning'],
+  ['young', 'Young'], ['mature', 'Mature'], ['lapsed', 'Forgotten at least once'],
+];
+
+/** new · learning · relearning · young (interval < 21 days) · mature */
+function cardKind(st) {
+  if (!st || st.state === 'new') return 'new';
+  if (st.state !== 'review') return st.state === 'relearning' ? 'relearning' : 'learning';
+  return st.ivl >= 21 ? 'mature' : 'young';
+}
+
+/** Table columns: `text` columns sort alphabetically, `num` columns numerically. */
+const BROWSE_COLS = [
+  { key: 'q', label: 'Question', text: r => r.q },
+  { key: 'a', label: 'Answer', text: r => r.a },
+  { key: 'deck', label: 'Deck', text: r => r.card.deck },
+  { key: 'note', label: 'Note', text: r => r.card.path, num: r => r.card.line },
+  { key: 'state', label: 'State', num: r => STATE_ORDER[r.kind] },
+  { key: 'due', label: 'Due', num: r => r.due, end: true },
+  { key: 'ivl', label: 'Interval', num: r => (r.st ? r.st.ivl || 0 : 0), end: true },
+  { key: 'ease', label: 'Ease', num: r => (r.st ? r.st.ease || 0 : 0), end: true },
+  { key: 'reps', label: 'Reviews', num: r => (r.st ? r.st.reps || 0 : 0), end: true },
+  { key: 'lapses', label: 'Lapses', num: r => (r.st ? r.st.lapses || 0 : 0), end: true },
+];
+
+function compareBy(col, x, y) {
+  if (col.text) {
+    const d = col.text(x).localeCompare(col.text(y));
+    if (d || !col.num) return d;
+  }
+  const a = col.num(x), b = col.num(y);
+  return a === b ? 0 : a < b ? -1 : 1;   // not a - b: new cards are due at Infinity
+}
+
 /* ======================================================================= */
 class PrismaticaRecall extends Plugin {
   async onload() {
@@ -408,6 +459,7 @@ class PrismaticaRecall extends Plugin {
 
     this.addCommand({ id: 'open-decks', name: 'Open decks', callback: () => this.openDecks() });
     this.addCommand({ id: 'open-stats', name: 'Open statistics', callback: () => { const m = this.openDecks(); m.renderStats(); } });
+    this.addCommand({ id: 'browse-cards', name: 'Browse all cards', callback: () => { const m = this.openDecks(); m.renderBrowse(); } });
     this.addCommand({ id: 'review-all', name: 'Review all due cards', callback: () => this.startReview({}) });
     this.addCommand({
       id: 'review-note', name: 'Review cards in the current note',
@@ -933,7 +985,7 @@ class RecallModal extends Modal {
     const p = this.plugin;
     const el = this.contentEl;
     el.empty();
-    this.modalEl.removeClass('is-reviewing');
+    this.modalEl.removeClass('is-reviewing', 'is-browsing');
 
     const head = el.createDiv({ cls: 'pr-header' });
     const icon = head.createDiv({ cls: 'pr-logo' });
@@ -1042,14 +1094,18 @@ class RecallModal extends Modal {
     const study = actions.createEl('button', { cls: 'mod-cta pr-btn-study', text: total ? `Study${where} · ${total}` : 'All caught up 🎉' });
     study.disabled = !total;
     study.addEventListener('click', () => this.beginSession({ folder }));
-    const statsBtn = actions.createEl('button', { cls: 'pr-btn-stats' });
-    const sIcon = statsBtn.createSpan({ cls: 'pr-btn-icon' });
-    setIcon(sIcon, 'bar-chart-3');
-    statsBtn.createSpan({ text: 'Stats' });
-    statsBtn.addEventListener('click', () => this.renderStats());
+    const iconBtn = (icon, label, fn) => {
+      const b = actions.createEl('button', { cls: 'pr-btn-stats', attr: { 'aria-label': label } });
+      setIcon(b.createSpan({ cls: 'pr-btn-icon' }), icon);
+      b.createSpan({ cls: 'pr-btn-label', text: label });
+      b.addEventListener('click', fn);
+      return b;
+    };
+    const statsBtn = iconBtn('bar-chart-3', 'Stats', () => this.renderStats());
+    const browseBtn = iconBtn('table', 'Browse', () => this.renderBrowse());
     const rescan = actions.createEl('button', { text: 'Rescan' });
     rescan.addEventListener('click', async () => { await p.scanAll(); this.renderDecks(); });
-    actions.prepend(statsBtn, rescan);
+    actions.prepend(statsBtn, browseBtn, rescan);
     actions.createDiv({ cls: 'pr-spacer' });
     actions.append(study);
   }
@@ -1104,7 +1160,7 @@ class RecallModal extends Modal {
     const p = this.plugin;
     const el = this.contentEl;
     el.empty();
-    this.modalEl.removeClass('is-reviewing');
+    this.modalEl.removeClass('is-reviewing', 'is-browsing');
     this.statsRange = range || this.statsRange || 30;
     const folders = p.cardFolders();
     const folder = p.settings.lastFolder && folders.has(p.settings.lastFolder) ? p.settings.lastFolder : '';
@@ -1237,7 +1293,7 @@ class RecallModal extends Modal {
       const list = hardSec.createDiv({ cls: 'pr-hard-list' });
       s.hardest.forEach(({ card, lapses, ease }) => {
         const row = list.createDiv({ cls: 'pr-hard-row', attr: { tabindex: '0' } });
-        const plain = card.front.replace(/<[^>]+>/g, '').replace(/[*_`=#>]/g, '').replace(/\s+/g, ' ').trim();
+        const plain = plainText(card.front);
         const txt = row.createDiv({ cls: 'pr-hard-text' });
         txt.createDiv({ cls: 'pr-hard-q', text: plain.length > 90 ? plain.slice(0, 88) + '…' : plain });
         txt.createDiv({ cls: 'pr-hard-src', text: `${card.deck} · ${card.note}` });
@@ -1248,6 +1304,151 @@ class RecallModal extends Modal {
         row.addEventListener('keydown', (e) => { if (e.key === 'Enter') open(); });
       });
     }
+  }
+
+  /* ----------------------------------------------------------- browse */
+  /** Every card in a sortable, searchable table; follows the decks window's folder. */
+  renderBrowse() {
+    this.mode = 'browse';
+    const p = this.plugin;
+    const el = this.contentEl;
+    el.empty();
+    this.modalEl.removeClass('is-reviewing');
+    this.modalEl.addClass('is-browsing');
+
+    const folders = p.cardFolders();
+    const folder = p.settings.lastFolder && folders.has(p.settings.lastFolder) ? p.settings.lastFolder : '';
+    const cards = p.filterCards({ folder });
+    const deckOrder = [...new Set(p.allCards().map(c => c.deck))].sort((a, b) => a.localeCompare(b));
+    const decks = [...new Set(cards.map(c => c.deck))].sort((a, b) => a.localeCompare(b));
+    // filters and sort survive going back to the decks and returning
+    const b = this.browse || (this.browse = { q: '', deck: '', state: '', sort: 'note', dir: 1 });
+    if (b.deck && !decks.includes(b.deck)) b.deck = '';
+    b.limit = BROWSE_PAGE;
+
+    const now = Date.now(), eod = Core.endOfDay(now);
+    const rows = cards.map((card) => {
+      const st = p.states[card.id];
+      const kind = cardKind(st);
+      const q = plainText(card.front), a = plainText(card.back);
+      return {
+        card, st, kind, q, a,
+        due: kind === 'new' ? Infinity : st.due,
+        hay: [q, a, card.deck, card.note, card.heading || ''].join('\n').toLowerCase(),
+      };
+    });
+    const matchState = (r) => {
+      switch (b.state) {
+        case '': return true;
+        case 'due': return r.kind !== 'new' && r.due <= eod;
+        case 'learning': return r.kind === 'learning' || r.kind === 'relearning';
+        case 'lapsed': return !!(r.st && r.st.lapses);
+        default: return r.kind === b.state;
+      }
+    };
+
+    // ----- header
+    const top = el.createDiv({ cls: 'pr-topbar pr-stats-top' });
+    const back = top.createDiv({ cls: 'pr-icon-btn', attr: { 'aria-label': 'Back to decks' } });
+    setIcon(back, 'arrow-left');
+    back.addEventListener('click', () => this.renderDecks());
+    const titles = top.createDiv({ cls: 'pr-stats-titles' });
+    titles.createDiv({ cls: 'pr-title', text: 'Cards' });
+    titles.createDiv({ cls: 'pr-subtitle', text: folder ? `Folder: ${folder} · ${cards.length} cards` : `Whole vault · ${cards.length} cards` });
+
+    // ----- filters
+    const bar = el.createDiv({ cls: 'pr-browse-bar' });
+    const search = bar.createEl('input', { cls: 'pr-browse-search', attr: { type: 'search', placeholder: 'Search questions, answers, notes…', 'aria-label': 'Search cards' } });
+    search.value = b.q;
+    const select = (label, options, value, onChange) => {
+      const s = bar.createEl('select', { cls: 'dropdown', attr: { 'aria-label': label } });
+      for (const [v, text] of options) {
+        const o = s.createEl('option', { text, attr: { value: v } });
+        if (v === value) o.selected = true;
+      }
+      s.addEventListener('change', () => onChange(s.value));
+    };
+    select('Deck', [['', 'All decks'], ...decks.map(d => [d, d])], b.deck, (v) => { b.deck = v; b.limit = BROWSE_PAGE; refresh(); });
+    select('State', STATE_FILTERS, b.state, (v) => { b.state = v; b.limit = BROWSE_PAGE; refresh(); });
+    search.addEventListener('input', () => { b.q = search.value; b.limit = BROWSE_PAGE; refresh(); });
+
+    // ----- table
+    const count = el.createDiv({ cls: 'pr-browse-count' });
+    const wrap = el.createDiv({ cls: 'pr-browse-wrap' });
+    const table = wrap.createEl('table', { cls: 'pr-browse' });
+    const headRow = table.createEl('thead').createEl('tr');
+    const tbody = table.createEl('tbody');
+    const more = el.createDiv({ cls: 'pr-browse-more' });
+
+    const renderHead = () => {
+      headRow.empty();
+      for (const col of BROWSE_COLS) {
+        const th = headRow.createEl('th', { cls: `pr-col-${col.key}` + (col.end ? ' is-end' : ''), text: col.label, attr: { tabindex: '0' } });
+        if (col.key === b.sort) th.setAttr('aria-sort', b.dir > 0 ? 'ascending' : 'descending');
+        const sortBy = () => {
+          if (b.sort === col.key) b.dir = -b.dir;
+          else { b.sort = col.key; b.dir = col.end ? -1 : 1; }   // numbers: biggest first
+          refresh();
+        };
+        th.addEventListener('click', sortBy);
+        th.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sortBy(); } });
+      }
+    };
+
+    const td = (tr, key, text, cls) => tr.createEl('td', { cls: `pr-col-${key}` + (cls ? ' ' + cls : ''), text });
+    const renderRow = (r) => {
+      const { card, st } = r;
+      const tr = tbody.createEl('tr', { attr: { tabindex: '0' } });
+      tr.createEl('td', { cls: 'pr-col-q' }).createDiv({ cls: 'pr-clip', text: r.q, attr: { title: r.q } });
+      tr.createEl('td', { cls: 'pr-col-a' }).createDiv({ cls: 'pr-clip', text: r.a, attr: { title: r.a } });
+      const deck = tr.createEl('td', { cls: 'pr-col-deck' }).createDiv({ cls: 'pr-deck-name' });
+      deck.createSpan({ cls: `pr-deck-dot pr-c${deckOrder.indexOf(card.deck) % 8}` });
+      deck.createSpan({ text: card.deck });
+      const note = tr.createEl('td', { cls: 'pr-col-note' }).createDiv({ cls: 'pr-clip', attr: { title: card.path } });
+      note.createSpan({ text: card.note });
+      if (card.heading) note.createSpan({ cls: 'pr-browse-heading', text: ` › ${card.heading}` });
+      tr.createEl('td', { cls: 'pr-col-state' }).createSpan({ cls: `pr-state pr-state-${r.kind}`, text: STATE_LABELS[r.kind] });
+
+      if (r.kind === 'new') td(tr, 'due', '—', 'is-end is-zero');
+      else {
+        const late = now - st.due;
+        const text = late < 0 ? `in ${Core.formatInterval(-late)}` : late < Core.DAY ? 'Now' : `${Core.formatInterval(late)} late`;
+        td(tr, 'due', text, 'is-end' + (st.due <= eod ? ' is-due' : '')).setAttr('title', new Date(st.due).toLocaleString());
+      }
+      td(tr, 'ivl', st && st.ivl ? Core.formatInterval(st.ivl * Core.DAY) : '—', 'is-end' + (st && st.ivl ? '' : ' is-zero'));
+      td(tr, 'ease', st && st.ease ? `${Math.round(st.ease * 100)}%` : '—', 'is-end' + (st && st.ease ? '' : ' is-zero'));
+      const reps = st ? st.reps || 0 : 0, lapses = st ? st.lapses || 0 : 0;
+      td(tr, 'reps', String(reps), 'is-end' + (reps ? '' : ' is-zero'));
+      td(tr, 'lapses', String(lapses), 'is-end' + (lapses ? ' is-lapsed' : ' is-zero'));
+
+      const open = () => { this.current = card; this.editCard(); };
+      tr.addEventListener('click', open);
+      tr.addEventListener('keydown', (e) => { if (e.key === 'Enter') open(); });
+    };
+
+    const refresh = () => {
+      const words = b.q.toLowerCase().split(/\s+/).filter(Boolean);
+      const list = rows.filter(r =>
+        (!b.deck || r.card.deck === b.deck) && matchState(r) && words.every(w => r.hay.includes(w)));
+      const col = BROWSE_COLS.find(c => c.key === b.sort) || BROWSE_COLS[3];
+      const byNote = BROWSE_COLS[3];
+      list.sort((x, y) => (compareBy(col, x, y) || compareBy(byNote, x, y)) * b.dir);
+
+      renderHead();
+      tbody.empty();
+      list.slice(0, b.limit).forEach(renderRow);
+      if (!list.length) {
+        tbody.createEl('tr', { cls: 'pr-browse-none' }).createEl('td', { text: 'No cards match these filters.', attr: { colspan: String(BROWSE_COLS.length) } });
+      }
+      count.setText(list.length === rows.length ? `${rows.length} card${rows.length === 1 ? '' : 's'}` : `${list.length} of ${rows.length} cards`);
+      more.empty();
+      if (list.length > b.limit) {
+        const btn = more.createEl('button', { text: `Show ${Math.min(BROWSE_PAGE, list.length - b.limit)} more` });
+        btn.addEventListener('click', () => { b.limit += BROWSE_PAGE; refresh(); });
+      }
+    };
+    refresh();
+    if (!(Platform && Platform.isMobile)) search.focus();
   }
 
   renderEmpty(el) {
@@ -1284,6 +1485,7 @@ class RecallModal extends Modal {
       return;
     }
     this.mode = 'review';
+    this.modalEl.removeClass('is-browsing');
     this.modalEl.addClass('is-reviewing');
     this.next();
   }
@@ -1455,7 +1657,7 @@ class RecallModal extends Modal {
     this.current = null;
     const el = this.contentEl;
     el.empty();
-    this.modalEl.removeClass('is-reviewing');
+    this.modalEl.removeClass('is-reviewing', 'is-browsing');
     const box = el.createDiv({ cls: 'pr-done' });
     const icon = box.createDiv({ cls: 'pr-done-icon' });
     setIcon(icon, 'party-popper');
