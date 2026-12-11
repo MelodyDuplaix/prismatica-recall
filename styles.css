@@ -293,6 +293,56 @@
 .pr-hard-lapses { font-size: 0.82em; font-weight: 650; color: var(--pr-again); white-space: nowrap; }
 .pr-hard-ease { font-size: 0.78em; color: var(--text-faint); white-space: nowrap; font-variant-numeric: tabular-nums; }
 
+/* ---------- card browser ---------- */
+/* fixed height so the window doesn't jump while filtering; the table scrolls inside */
+.pr-modal.is-browsing { width: min(1100px, 96vw); height: min(860px, 92vh); }
+.pr-modal.is-browsing .modal-content { flex: 1 1 auto; min-height: 0; }
+.pr-browse-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.pr-modal input.pr-browse-search { flex: 1; min-width: 180px; }
+.pr-browse-count { font-size: 0.8em; color: var(--text-muted); margin-block-start: -6px; }
+.pr-browse-wrap {
+  flex: 1 1 auto; min-height: 160px; overflow: auto;
+  border: 1px solid var(--background-modifier-border); border-radius: var(--pr-radius);
+}
+.pr-browse { width: 100%; min-width: 860px; border-collapse: collapse; font-size: 0.88em; }
+.pr-browse th, .pr-browse td { padding: 7px 10px; text-align: start; vertical-align: top; border-block-start: 1px solid var(--background-modifier-border); }
+.pr-browse th {
+  position: sticky; top: 0; z-index: 2; border-block-start: none; white-space: nowrap; cursor: pointer; user-select: none;
+  background: var(--background-secondary); color: var(--text-muted);
+  font-size: 0.85em; font-weight: 650; text-transform: uppercase; letter-spacing: 0.04em;
+}
+.pr-browse th:hover, .pr-browse th:focus-visible { color: var(--text-normal); outline: none; }
+.pr-browse th[aria-sort] { color: var(--text-accent); }
+.pr-browse th[aria-sort="ascending"]::after { content: " ↑"; }
+.pr-browse th[aria-sort="descending"]::after { content: " ↓"; }
+.pr-browse .is-end { text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pr-browse tbody tr { cursor: pointer; }
+.pr-browse tbody tr:hover, .pr-browse tbody tr:focus-visible { background: var(--background-modifier-hover); outline: none; }
+.pr-browse tr.pr-browse-none, .pr-browse tr.pr-browse-none:hover { cursor: default; background: none; }
+.pr-browse-none td { text-align: center; color: var(--text-faint); padding: 24px; }
+.pr-browse .pr-clip {
+  display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.pr-browse td.pr-col-q { min-width: 200px; font-weight: 600; }
+.pr-browse td.pr-col-a { min-width: 180px; color: var(--text-muted); }
+.pr-browse td.pr-col-note { min-width: 120px; max-width: 220px; }
+.pr-browse-heading { color: var(--text-faint); }
+.pr-browse td.pr-col-deck .pr-deck-name { font-weight: 500; white-space: nowrap; }
+.pr-browse .is-zero { color: var(--text-faint); }
+.pr-browse .is-due { color: var(--pr-review); font-weight: 650; }
+.pr-browse .is-lapsed { color: var(--pr-again); font-weight: 650; }
+.pr-state {
+  display: inline-block; padding: 0 8px; border-radius: 99px; white-space: nowrap;
+  font-size: 0.85em; font-weight: 650; background: color-mix(in srgb, currentColor 14%, transparent);
+}
+.pr-state-new { color: var(--pr-new); }
+.pr-state-learning, .pr-state-relearning { color: var(--pr-learn); }
+.pr-state-young { color: var(--pr-s-young); }
+.pr-state-mature { color: var(--pr-s-mature); }
+.pr-browse-more { display: flex; justify-content: center; }
+.pr-browse-more:empty { display: none; }
+
 /* tooltip */
 .pr-tip {
   position: fixed; z-index: var(--layer-tooltip, 100); pointer-events: none;
@@ -336,3 +386,11 @@
 .is-mobile .pr-deck-row { grid-template-columns: 1fr repeat(3, 40px); }
 .is-mobile .pr-deck-row > :nth-child(5) { display: none; }
 .is-mobile .pr-card { padding: 18px; }
+/* four buttons don't fit: Stats and Browse show only their icon */
+.is-mobile .pr-btn-stats .pr-btn-label { display: none; }
+/* the table scrolls sideways; keep the question in view */
+.is-mobile .pr-browse td.pr-col-q, .is-mobile .pr-browse th.pr-col-q {
+  position: sticky; left: 0; z-index: 1; min-width: 40vw; max-width: 40vw;
+  background: var(--background-primary); box-shadow: 1px 0 0 var(--background-modifier-border);
+}
+.is-mobile .pr-browse th.pr-col-q { z-index: 3; background: var(--background-secondary); }

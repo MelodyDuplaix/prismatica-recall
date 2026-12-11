@@ -18,6 +18,7 @@
 - **Decks from tags.** `#flashcards/Spanish` becomes the "Spanish" deck. You can also pick whole folders to scan.
 - **Review one folder at a time** from the decks window, by right-clicking a folder, or from the command palette.
 - **Statistics page.** A 20-week activity calendar, reviews per day, retention, time studied, answer-button breakdown, card maturity and your most-forgotten cards. It works for the whole vault or one folder.
+- **Card browser.** Every card in one table with its deck, note, state, due date, interval, ease, reviews and lapses. Search, filter by deck or state, sort by any column.
 - **Deck overview.** Due, new and studied-today counts, a day streak, a 16-week review calendar and a 7-day forecast.
 - **Fast reviews from the keyboard**, with undo, skip and "open card in its note".
 - **Daily limits** for new cards and reviews.
@@ -75,6 +76,7 @@ Open the decks with the ribbon icon, the status bar count, or the command palett
 | **Review cards in the current note's folder** | Due cards from that folder and its subfolders |
 | **Review cards in a folder…** | Search for any folder that holds cards |
 | **Open statistics** | Review history and progress |
+| **Browse all cards** | Every card and its scheduling data in a table |
 | **Rescan vault for flashcards** | Rebuilds the card list |
 
 ### Reviewing only one folder
@@ -110,6 +112,21 @@ Click **Stats** in the decks window, or run *Open statistics*. The page follows 
 | Most forgotten | Cards with the most lapses; click one to open its note |
 
 Every review is logged in `data.json`, keeping the most recent 100,000.
+
+## Browsing cards
+
+Click **Browse** in the decks window, or run *Browse all cards*. The table lists every card in the folder chosen in the decks window:
+
+| Column | Shows |
+| --- | --- |
+| Question · Answer | The card's two sides as plain text |
+| Deck · Note | Where the card comes from, with the heading it sits under |
+| State | New · learning · relearning · young (< 21 days) · mature (≥ 21 days) |
+| Due | When it comes back ("in 3d"), or how late it is; hover for the exact date |
+| Interval · Ease | Current interval and ease factor |
+| Reviews · Lapses | Times answered, and times forgotten (Again on a review card) |
+
+Type in the search box to match questions, answers, notes and decks. Narrow the list by deck, or by state (*Due today*, *New*, *Learning*, *Young*, *Mature*, *Forgotten at least once*). Click a column header to sort, and again to reverse. Click a row to open the card in its note.
 
 ## How scheduling works
 
